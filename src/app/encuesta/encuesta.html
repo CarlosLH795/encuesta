@@ -1,0 +1,107 @@
+<main class="pagina-encuesta">
+  @if (!encuestaIniciada) {
+    <section class="tarjeta bienvenida">
+      <div class="distintivo">Encuesta académica</div>
+      <h1>Encuesta sobre subsidios agrícolas, crisis hídrica y justicia social en México</h1>
+      <p class="objetivo">Recopilamos percepciones y experiencias de productores rurales sobre los subsidios agrícolas, la crisis hídrica y la equidad social.</p>
+      <div class="informacion">
+        <div class="dato"><span class="icono">⏱</span><div><strong>Duración estimada</strong><p>10 minutos.</p></div></div>
+        <div class="dato"><span class="icono">🔒</span><div><strong>Participación anónima</strong><p>No solicitaremos su nombre, correo electrónico ni datos de identificación.</p></div></div>
+        <div class="dato"><span class="icono">📚</span><div><strong>Uso académico</strong><p>Las respuestas se utilizarán únicamente con fines académicos y de investigación.</p></div></div>
+        <div class="dato"><span class="icono">💾</span><div><strong>Sin borradores</strong><p>La información se guardará únicamente al terminar y enviar la encuesta.</p></div></div>
+      </div>
+      <form [formGroup]="formularioConsentimiento" (ngSubmit)="iniciarEncuesta()">
+        <label class="consentimiento">
+          <input type="checkbox" formControlName="aceptaParticipar">
+          <span>He leído la información anterior y acepto participar voluntariamente.</span>
+        </label>
+        @if (formularioConsentimiento.controls['aceptaParticipar'].touched && formularioConsentimiento.controls['aceptaParticipar'].invalid) {
+          <p class="mensaje-error">Para continuar debe aceptar participar voluntariamente.</p>
+        }
+        <button type="submit" class="boton-principal">Comenzar encuesta</button>
+      </form>
+    </section>
+  }
+
+  @if (encuestaIniciada && !mostrandoRevision && !encuestaEnviada) {
+    <section class="contenedor-cuestionario">
+      <div class="progreso" aria-label="Progreso de la encuesta">
+        <div class="progreso-superior"><span>Sección {{ seccionVisible.numero }} de {{ secciones.length }}</span><strong>{{ porcentajeAvance }}%</strong></div>
+        <div class="progreso-pista"><div class="progreso-valor" [style.width.%]="porcentajeAvance"></div></div>
+      </div>
+      <header class="cabecera-seccion">
+        <span class="numero-seccion">Sección {{ seccionVisible.numero }}</span>
+        <h2>{{ seccionVisible.titulo }}</h2>
+        @if (seccionVisible.descripcion) { <p>{{ seccionVisible.descripcion }}</p> }
+      </header>
+
+      <form class="formulario-preguntas" [formGroup]="formularioRespuestas">
+        @for (pregunta of seccionVisible.preguntas; track pregunta.id) {
+          <article class="pregunta" [hidden]="!preguntaVisible(pregunta)" [class.pregunta-error]="mostrarError(pregunta) || mostrarErrorOtro(pregunta)">
+            <div class="texto-pregunta">
+              <span class="numero-pregunta">{{ pregunta.numero }}</span>
+              <div><h3>{{ pregunta.texto }} @if (pregunta.requerida) { <span class="requerida">*</span> }</h3>@if (pregunta.ayuda) { <p class="ayuda">{{ pregunta.ayuda }}</p> }</div>
+            </div>
+
+            @switch (pregunta.tipo) {
+              @case ('numero') { <input class="campo-texto campo-corto" type="number" [min]="pregunta.minimo ?? null" [max]="pregunta.maximo ?? null" [formControlName]="pregunta.id"> }
+              @case ('texto') { <input class="campo-texto" type="text" [formControlName]="pregunta.id"> }
+              @case ('texto_largo') { <textarea class="campo-texto" rows="5" [formControlName]="pregunta.id"></textarea> }
+              @case ('opcion_unica') {
+                @if ((pregunta.opciones?.length ?? 0) > 8) {
+                  <select class="campo-texto" [formControlName]="pregunta.id"><option value="">Seleccione una opción</option>@for (opcion of pregunta.opciones; track opcion) { <option [value]="opcion">{{ opcion }}</option> }</select>
+                } @else {
+                  <div class="grupo-opciones">@for (opcion of pregunta.opciones; track opcion) { <label class="opcion"><input type="radio" [value]="opcion" [formControlName]="pregunta.id"><span>{{ opcion }}</span></label> }</div>
+                }
+              }
+              @case ('opcion_multiple') {
+                <div class="grupo-opciones">@for (opcion of pregunta.opciones; track opcion) { <label class="opcion"><input type="checkbox" [checked]="opcionMultipleSeleccionada(pregunta.id, opcion)" (change)="cambiarOpcionMultiple(pregunta.id, opcion, $any($event.target).checked)"><span>{{ opcion }}</span></label> }</div>
+              }
+              @case ('escala') {
+                <div class="contenedor-escala"><div class="escala-opciones">@for (opcion of pregunta.opciones; track opcion) { <label class="opcion-escala"><input type="radio" [value]="opcion" [formControlName]="pregunta.id"><span>{{ opcion }}</span></label> }</div><div class="etiquetas-escala"><span>{{ pregunta.etiquetaMinimo }}</span><span>{{ pregunta.etiquetaMaximo }}</span></div></div>
+              }
+            }
+
+            @if (otroSeleccionado(pregunta)) {
+              <input class="campo-texto campo-otro" type="text" placeholder="Especifique" [formControlName]="pregunta.id + 'Otro'">
+            }
+            @if (mostrarError(pregunta)) { <p class="mensaje-error">Responda esta pregunta para continuar.</p> }
+            @if (mostrarErrorOtro(pregunta)) { <p class="mensaje-error">Especifique la opción seleccionada.</p> }
+          </article>
+        }
+
+        <div class="acciones-formulario">
+          @if (seccionActual > 0) { <button type="button" class="boton-secundario" (click)="anterior()">Anterior</button> }
+          <button type="button" class="boton-principal" (click)="continuar()">{{ esUltimaSeccion ? 'Revisar respuestas' : 'Continuar' }}</button>
+        </div>
+      </form>
+    </section>
+  }
+
+  @if (mostrandoRevision && !encuestaEnviada) {
+    <section class="contenedor-cuestionario revision">
+      <header class="cabecera-seccion"><span class="numero-seccion">Último paso</span><h2>Revise sus respuestas</h2><p>Después de enviar la encuesta ya no podrá modificarla.</p></header>
+      @for (seccion of secciones; track seccion.numero; let indice = $index) {
+        <article class="resumen-seccion"><div class="resumen-cabecera"><h3>{{ seccion.numero }}. {{ seccion.titulo }}</h3><button type="button" class="boton-editar" (click)="editarSeccion(indice)">Editar</button></div>
+          @for (pregunta of preguntasVisibles(seccion); track pregunta.id) {
+            <div class="respuesta"><span>{{ pregunta.numero }}. {{ pregunta.texto }}</span><strong>{{ respuestaTexto(pregunta) }}@if (otroSeleccionado(pregunta)) { — {{ obtenerControl(pregunta.id + 'Otro').value }} }</strong></div>
+          }
+        </article>
+      }
+      @if (errorEnvio) { <div class="alerta-error"><strong>No se guardó la encuesta</strong><p>{{ errorEnvio }}</p></div> }
+      <div class="acciones-formulario"><button type="button" class="boton-secundario" (click)="editarSeccion(secciones.length - 1)" [disabled]="enviando">Regresar</button><button type="button" class="boton-principal" (click)="enviarEncuesta()" [disabled]="enviando">{{ enviando ? 'Guardando…' : 'Enviar encuesta' }}</button></div>
+    </section>
+  }
+
+  @if (encuestaEnviada) {
+    <section class="tarjeta confirmacion"><div class="confirmacion-icono">✓</div><div class="distintivo">Encuesta completada</div><h2>Gracias por participar</h2> <p>
+      {{
+        mensajeExito ||
+        'Sus respuestas se guardaron correctamente.'
+      }}
+    </p><p>
+      Sus respuestas serán utilizadas únicamente con fines
+      académicos y de investigación.
+    </p></section>
+  }
+</main>

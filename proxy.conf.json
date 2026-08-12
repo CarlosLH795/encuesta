@@ -1,0 +1,11 @@
+{
+  "/encuesta-api": {
+    "target": "http://10.20.55.232:8010",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/encuesta-api": ""
+    },
+    "logLevel": "debug"
+  }
+}
