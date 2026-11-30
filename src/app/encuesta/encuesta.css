@@ -17,3 +17,38 @@
   background: #f8d7da;
   border: 1px solid #e7aeb4;
 }
+
+.encabezado-institucional {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 1rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid #71927b;
+  border-radius: 12px;
+  background: #f8faf7;
+  color: #244f35;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.encabezado-institucional strong {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.encabezado-institucional p {
+  margin: 0.55rem 0 0;
+  color: #222;
+  font-size: 0.7rem;
+  font-style: italic;
+}
+
+.bienvenida > p:last-child {
+  margin: 0.6rem 0 0;
+  color: #245438;
+  font-size: 0.85rem;
+  font-style: italic;
+  font-weight: 700;
+  text-align: center;
+}
